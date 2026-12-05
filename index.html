@@ -53,6 +53,7 @@ button:disabled{opacity:.35;cursor:not-allowed}
 .chip.selected{outline:3px solid var(--gold);outline-offset:2px}
 .totalbet{font-weight:800;color:var(--gold)}
 input,select{background:#0d1711;color:var(--text);border:1px solid #ffffff30;border-radius:8px;padding:9px;max-width:100%}
+input[type=range]{width:100%;padding:0;accent-color:var(--gold)}
 label{font-size:12px;color:var(--muted);display:block;margin-bottom:4px}
 .field{display:flex;flex-direction:column;gap:4px;min-width:115px;flex:1}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
@@ -96,9 +97,15 @@ td.rowhead{font-weight:800;background:#ffffff0b}
 .result-amount{font-size:36px;font-weight:900;color:#71e2a9;margin:5px 0}
 .result-card p{color:#bdc9bf;font-size:13px;margin:0 0 20px}
 .continue-btn{width:100%;padding:13px}
+.audio-controls{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.audio-control{background:#ffffff09;border:1px solid #ffffff14;border-radius:10px;padding:10px}
+.audio-control .between{margin-bottom:7px}
+.audio-control label{margin-top:8px}
+.audio-control input[type=range]{margin:5px 0 0}
+.audio-note{font-size:11px;color:var(--muted);margin-top:10px}
 @keyframes popupIn{from{opacity:0;transform:translateY(12px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(max-width:900px){main{grid-template-columns:1fr;padding:10px}.table{min-height:390px;border-radius:38% / 22%;padding:26px 22px}.stats strong{font-size:18px}}
-@media(max-width:520px){.table{border-width:7px;border-radius:25px;min-height:365px;padding:24px 10px}.table:before{inset:8px;border-radius:19px}.table-topline{top:12px;left:6%;right:6%;font-size:9px}.dealer-zone{margin-top:30px}.player-zone{margin-bottom:24px}.table-message{max-width:94%}.table-mark{font-size:7px;bottom:10px}.player-zone .handrow{gap:3px}.player-zone .card{width:39px;height:59px}.card{width:44px;height:65px}.card .suit{font-size:20px}.actions{grid-template-columns:repeat(2,1fr)}.stats{grid-template-columns:repeat(3,1fr)}.stat{padding:8px 6px}.stat strong{font-size:16px}}
+@media(max-width:520px){.table{border-width:7px;border-radius:25px;min-height:365px;padding:24px 10px}.table:before{inset:8px;border-radius:19px}.table-topline{top:12px;left:6%;right:6%;font-size:9px}.dealer-zone{margin-top:30px}.player-zone{margin-bottom:24px}.table-message{max-width:94%}.table-mark{font-size:7px;bottom:10px}.player-zone .handrow{gap:3px}.player-zone .card{width:39px;height:59px}.card{width:44px;height:65px}.card .suit{font-size:20px}.actions{grid-template-columns:repeat(2,1fr)}.stats{grid-template-columns:repeat(3,1fr)}.stat{padding:8px 6px}.stat strong{font-size:16px}.audio-controls{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -166,6 +173,20 @@ td.rowhead{font-weight:800;background:#ffffff0b}
 <div class="row" style="margin-top:10px"><button class="primary small" id="saveSettings">Save settings</button><button class="ghost small" id="newShoe">Shuffle new shoe</button></div>
 <div class="notice">Changing the deck count or shuffling starts a new shoe and resets the count. Settings and bankroll save automatically in this browser.</div>
 </div>
+<div class="panel" style="margin-top:13px">
+<div class="between"><strong>Table audio</strong><button class="primary small" id="enableAudio">Enable sound</button></div>
+<div class="audio-controls">
+<div class="audio-control">
+<div class="between"><strong>Background music</strong><button class="ghost small" id="musicToggle" aria-pressed="true">On</button></div>
+<label for="musicVolume">Music volume</label><input id="musicVolume" type="range" min="0" max="100" value="22">
+</div>
+<div class="audio-control">
+<div class="between"><strong>Card sound effects</strong><button class="ghost small" id="sfxToggle" aria-pressed="true">On</button></div>
+<label for="sfxVolume">SFX volume</label><input id="sfxVolume" type="range" min="0" max="100" value="55">
+</div>
+</div>
+<div class="audio-note" id="audioStatus">Sound is off until you enable it. Your browser requires a click before audio can play.</div>
+</div>
 </aside>
 </main>
 <div id="resultOverlay" class="result-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
@@ -179,13 +200,79 @@ let cfg={startBank:1000,decks:6,mode:'assisted'},bank=1000,shoe=[],running=0,see
 let dealer=[],hands=[],active=0,round=false,insuranceBet=0,insurancePending=false,roundReviews=[],history=[],handCount=0,roundBet=0,roundFinished=true;
 const suits=['♠','♥','♦','♣'],ranks=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
 
+/* AUDIO SYSTEM: generated locally with Web Audio; no external audio files. */
+let audioCtx=null,musicMaster=null,sfxMaster=null,musicTimer=null,musicEnabled=true,sfxEnabled=true;
+let audioReady=false,musicStep=0;
+function setupAudio(){
+  if(audioReady)return;
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC){$('audioStatus').textContent='This browser does not support Web Audio.';return}
+  audioCtx=new AC();
+  musicMaster=audioCtx.createGain();musicMaster.gain.value=.22;musicMaster.connect(audioCtx.destination);
+  sfxMaster=audioCtx.createGain();sfxMaster.gain.value=.55;sfxMaster.connect(audioCtx.destination);
+  audioReady=true;
+  updateAudioVolumes();
+  if(audioCtx.state==='suspended')audioCtx.resume();
+  startJazz();
+  $('enableAudio').textContent='Sound enabled';
+  $('audioStatus').textContent='Audio enabled. Music and card effects are ready.';
+  playCardSound();
+}
+function updateAudioVolumes(){
+  if(!audioReady)return;
+  musicMaster.gain.setTargetAtTime(musicEnabled?(+$('musicVolume').value/100)*.32:0,audioCtx.currentTime,.04);
+  sfxMaster.gain.setTargetAtTime(sfxEnabled?(+$('sfxVolume').value/100)*.75:0,audioCtx.currentTime,.04);
+}
+function tone(freq,start,duration,type='sine',gain=.035,detune=0,dest=musicMaster){
+  if(!audioReady||!dest)return;
+  const osc=audioCtx.createOscillator(),amp=audioCtx.createGain();
+  osc.type=type;osc.frequency.setValueAtTime(freq,start);osc.detune.value=detune;
+  amp.gain.setValueAtTime(.0001,start);amp.gain.exponentialRampToValueAtTime(gain,start+.025);amp.gain.exponentialRampToValueAtTime(.0001,start+duration);
+  osc.connect(amp);amp.connect(dest);osc.start(start);osc.stop(start+duration+.03);
+}
+const chords=[[261.63,329.63,392,493.88],[220,261.63,329.63,392],[174.61,220,261.63,329.63],[196,246.94,293.66,392]];
+function playJazzBar(){
+  if(!audioReady||!musicEnabled||audioCtx.state!=='running')return;
+  const now=audioCtx.currentTime,bar=musicStep%4,notes=chords[bar];
+  notes.forEach((f,i)=>tone(f,now+i*.012,1.45,'triangle',.012,0,musicMaster));
+  tone(notes[0]/2,now,.42,'sine',.025,0,musicMaster);
+  tone(notes[2]*1.5,now+.72,.32,'sine',.009,0,musicMaster);
+  musicStep++;
+}
+function startJazz(){
+  if(musicTimer)return;
+  playJazzBar();
+  musicTimer=setInterval(playJazzBar,1600);
+}
+function playCardSound(){
+  if(!audioReady||!sfxEnabled||audioCtx.state!=='running')return;
+  const now=audioCtx.currentTime;
+  const length=Math.floor(audioCtx.sampleRate*.11),buffer=audioCtx.createBuffer(1,length,audioCtx.sampleRate),data=buffer.getChannelData(0);
+  for(let i=0;i<length;i++){const fade=1-i/length;data[i]=(Math.random()*2-1)*fade*fade}
+  const source=audioCtx.createBufferSource(),filter=audioCtx.createBiquadFilter(),amp=audioCtx.createGain();
+  source.buffer=buffer;filter.type='highpass';filter.frequency.value=850;
+  amp.gain.setValueAtTime(.0001,now);amp.gain.exponentialRampToValueAtTime(.32,now+.008);amp.gain.exponentialRampToValueAtTime(.0001,now+.105);
+  source.connect(filter);filter.connect(amp);amp.connect(sfxMaster);source.start(now);
+}
+$('enableAudio').addEventListener('click',setupAudio);
+$('musicToggle').addEventListener('click',()=>{
+  musicEnabled=!musicEnabled;$('musicToggle').textContent=musicEnabled?'On':'Off';$('musicToggle').setAttribute('aria-pressed',String(musicEnabled));
+  if(musicEnabled&&!audioReady)setupAudio();updateAudioVolumes();
+});
+$('sfxToggle').addEventListener('click',()=>{
+  sfxEnabled=!sfxEnabled;$('sfxToggle').textContent=sfxEnabled?'On':'Off';$('sfxToggle').setAttribute('aria-pressed',String(sfxEnabled));
+  if(sfxEnabled&&!audioReady)setupAudio();updateAudioVolumes();
+});
+$('musicVolume').addEventListener('input',()=>{if(!audioReady)setupAudio();updateAudioVolumes()});
+$('sfxVolume').addEventListener('input',()=>{if(!audioReady)setupAudio();updateAudioVolumes()});
+
 function save(){localStorage.setItem(STORE,JSON.stringify({cfg,bank,shoe,running,seen,history,handCount}));$('saveStatus').textContent='Saved locally ✓'}
 function load(){try{let x=JSON.parse(localStorage.getItem(STORE));if(x){cfg={...cfg,...x.cfg};bank=x.bank??cfg.startBank;shoe=x.shoe||[];running=x.running||0;seen=x.seen||0;history=x.history||[];handCount=x.handCount||0}}catch(e){}}
 function shuffle(a){for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function makeShoe(){shoe=[];for(let d=0;d<cfg.decks;d++)for(let s of suits)for(let r of ranks)shoe.push({r,s});shuffle(shoe);running=0;seen=0;save();render()}
 function ensureShoe(){if(shoe.length<Math.max(20,cfg.decks*13))makeShoe()}
 function hiLo(c){if(['2','3','4','5','6'].includes(c.r))return 1;if(['10','J','Q','K','A'].includes(c.r))return -1;return 0}
-function draw(countNow=true){ensureShoe();let c=shoe.pop();c.counted=!!countNow;if(countNow){seen++;running+=hiLo(c)}return c}
+function draw(countNow=true){ensureShoe();let c=shoe.pop();c.counted=!!countNow;if(countNow){seen++;running+=hiLo(c)}playCardSound();return c}
 function decksRemaining(){return Math.max(shoe.length/52,0.25)}
 function val(cards){let t=0,a=0;cards.forEach(c=>{if(c.r==='A'){t+=11;a++}else t+=['K','Q','J'].includes(c.r)?10:+c.r});while(t>21&&a){t-=10;a--}return t}
 function isSoft(cards){let raw=cards.reduce((t,c)=>t+(c.r==='A'?11:['K','Q','J'].includes(c.r)?10:+c.r),0);return cards.some(c=>c.r==='A')&&raw<=21}
@@ -234,7 +321,16 @@ $('dealerCards').innerHTML=dealer.map((c,i)=>cardHTML(c,round&&i===1)).join('');
 $('dealerTotal').textContent=dealer.length?(round?'Showing '+val([dealer[0]]):'Total: '+val(dealer)):'';
 $('playerHands').innerHTML=hands.map((h,i)=>`<div class="handbox ${i===active&&round?'active':''}"><div class="handname">${hands.length>1?'Hand '+(i+1):'Your hand'}${h.done?' · Done':''}</div><div class="handrow">${h.cards.map(c=>cardHTML(c)).join('')}</div></div>`).join('');
 $('playerTotal').textContent=hands.length?hands.map((h,i)=>`${hands.length>1?'Hand '+(i+1)+': ':''}${handTotal(h)}${isSoft(h.cards)?' soft':''}`).join('  •  '):'';
-if(animatedTarget){let host=$(animatedTarget==='dealer'?'dealerCards':'playerHands');let cards=host.querySelectorAll('.card:not(.back)');if(cards.length)cards[cards.length-1].classList.add('deal-in')}
+if(animatedTarget){
+  if(animatedTarget==='dealer'){
+    let cards=$('dealerCards').querySelectorAll('.card:not(.back)');
+    if(cards.length)cards[cards.length-1].classList.add('deal-in');
+  }else{
+    const handHost=$('playerHands').children[Number.isInteger(animatedTarget)?animatedTarget:0];
+    const cards=handHost?.querySelectorAll('.card:not(.back)');
+    if(cards?.length)cards[cards.length-1].classList.add('deal-in');
+  }
+}
 }
 
 function renderCounts(){
@@ -331,13 +427,29 @@ h.cards.push(draw());h.done=true;h.result=handTotal(h)>21?'Bust':'Double';
 nextHand();render('player');save();
 }
 
-function split(){
+async function split(){
 let h=hands[active];if(!round||!canSplit())return;
-logDecision(h,'P');bank-=h.bet;roundBet+=h.bet;
-let c1=h.cards[0],c2=h.cards[1];
-hands.splice(active,1,createHand([c1,draw()],h.bet,true),createHand([c2,draw()],h.bet,true));
-if(c1.r==='A'){hands[active].done=true;hands[active+1].done=true;nextHand()}
+logDecision(h,'P');
+const splitIndex=active;
+bank-=h.bet;roundBet+=h.bet;
+const c1=h.cards[0],c2=h.cards[1],amount=h.bet;
+hands.splice(splitIndex,1,createHand([c1],amount,true),createHand([c2],amount,true));
 render();save();
+const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+hands[splitIndex].cards.push(draw());
+render(splitIndex);await pause(400);
+hands[splitIndex+1].cards.push(draw());
+render(splitIndex+1);await pause(400);
+if(c1.r==='A'){
+  hands[splitIndex].done=true;hands[splitIndex].result='Split aces';
+  hands[splitIndex+1].done=true;hands[splitIndex+1].result='Split aces';
+  nextHand();
+}else{
+  active=splitIndex;
+  say('Hand '+(active+1)+' — your move','Play the first split hand.');
+  render();
+}
+save();
 }
 
 function surrender(){
