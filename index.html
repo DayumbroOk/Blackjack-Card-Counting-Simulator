@@ -27,6 +27,19 @@ table{border-collapse:collapse;width:100%;font-size:11px;text-align:center}th,td
 .hidden{display:none!important}.notice{font-size:12px;color:var(--muted);margin-top:9px}
 @media(max-width:900px){main{grid-template-columns:1fr;padding:10px}.table{min-height:350px}.stats strong{font-size:18px}}
 @media(max-width:480px){.card{width:44px;height:65px}.card .suit{font-size:20px}.actions{grid-template-columns:repeat(2,1fr)}.stats{grid-template-columns:repeat(3,1fr)}.stat{padding:8px 6px}.stat strong{font-size:16px}}
+
+.table{position:relative;overflow:hidden;min-height:440px;border:10px solid #8b6337;border-radius:48% / 27%;padding:28px 36px 30px;background:radial-gradient(ellipse at 50% 48%,#168158 0%,#086342 54%,#06452f 100%);box-shadow:inset 0 0 0 3px #d2ad6b,inset 0 0 0 8px #075238,inset 0 0 65px #001d13,0 10px 24px #0006}
+.table:before{content:"";position:absolute;inset:13px;border:1px solid #d4b8798a;border-radius:48% / 27%;pointer-events:none}
+.table-topline{position:absolute;top:22px;left:9%;right:9%;display:flex;justify-content:space-between;align-items:center;gap:10px;color:#e8d6a2;font-size:11px;letter-spacing:.13em;font-weight:800;z-index:2}
+.table-wager{background:#052f22a8;border:1px solid #d5b879;border-radius:20px;padding:6px 12px;color:#f2dfae}.table-wager strong{color:#fff;font-size:14px;margin-left:5px}
+.dealer-zone,.player-zone,.table-message{position:relative;z-index:1}.dealer-zone{margin-top:34px}.player-zone{margin-bottom:23px}
+.player-total{font-size:15px;font-weight:800;color:#fff3cf;margin-top:3px}.player-zone .handbox{min-width:0;padding:4px 7px}.player-zone .handname{font-size:10px}.player-zone .handbox .sub{display:none}
+.table-message{margin:3px auto;max-width:80%;padding:10px 14px;border-radius:12px;background:#002d1c42}.table-mark{position:absolute;bottom:15px;left:0;right:0;text-align:center;font-size:9px;letter-spacing:.13em;color:#d5c28b;z-index:1}
+.card.deal-in{animation:cardDeal .38s cubic-bezier(.2,.8,.2,1) both}@keyframes cardDeal{from{opacity:0;transform:translate(-65px,-45px) rotate(-12deg) scale(.78)}to{opacity:1;transform:translate(0,0) rotate(0) scale(1)}}
+.result-overlay{position:fixed;inset:0;z-index:1000;background:#000b;display:grid;place-items:center;padding:18px;backdrop-filter:blur(5px)}.result-card{width:min(420px,100%);border:2px solid #d9b45b;border-radius:20px;padding:28px 24px;text-align:center;background:linear-gradient(145deg,#1b3024,#0b1911);box-shadow:0 25px 80px #000b;animation:popupIn .25s ease-out}.result-kicker{font-size:11px;letter-spacing:.2em;color:#d9b45b;font-weight:800}.result-card h2{font-size:32px;margin:9px 0 0}.result-amount{font-size:36px;font-weight:900;color:#71e2a9;margin:5px 0}.result-card p{color:#bdc9bf;font-size:13px;margin:0 0 20px}.continue-btn{width:100%;padding:13px}@keyframes popupIn{from{opacity:0;transform:translateY(12px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:900px){.table{min-height:390px;border-radius:38% / 22%;padding:26px 22px}}
+@media(max-width:520px){.table{border-width:7px;border-radius:25px;min-height:365px;padding:24px 10px}.table:before{inset:8px;border-radius:19px}.table-topline{top:12px;left:6%;right:6%;font-size:9px}.dealer-zone{margin-top:30px}.player-zone{margin-bottom:24px}.table-message{max-width:94%}.table-mark{font-size:7px;bottom:10px}.player-zone .handrow{gap:3px}.player-zone .card{width:39px;height:59px}}
+
 </style>
 </head>
 <body>
@@ -39,13 +52,15 @@ table{border-collapse:collapse;width:100%;font-size:11px;text-align:center}th,td
   <div class="stat"><small>Decks remaining</small><strong id="decksLeft">6.0</strong></div>
  </div>
  <div class="table">
-  <div><div class="seat-label">DEALER</div><div class="handrow" id="dealerCards"></div><div id="dealerTotal" class="sub"></div></div>
-  <div><div class="message" id="status">Set your bet, then deal.</div><div class="sub" id="detail">Welcome to the practice table.</div></div>
-  <div><div class="seat-label">PLAYER</div><div id="playerHands" class="handrow"></div></div>
+  <div class="table-topline"><span class="table-brand">♠ BLACKJACK ♣</span><span class="table-wager">WAGER <strong id="tableWager">$0</strong></span></div>
+  <div class="dealer-zone"><div class="seat-label">DEALER</div><div class="handrow" id="dealerCards"></div><div id="dealerTotal" class="sub"></div></div>
+  <div class="table-message"><div class="message" id="status">Set your bet, then deal.</div><div class="sub" id="detail">Welcome to the practice table.</div></div>
+  <div class="player-zone"><div class="seat-label">PLAYER</div><div id="playerHands" class="handrow"></div><div id="playerTotal" class="player-total"></div></div>
+  <div class="table-mark">INSURANCE PAYS 2 TO 1&nbsp; • &nbsp;BLACKJACK PAYS 3 TO 2</div>
  </div>
  <div class="panel" style="margin-top:13px">
   <div class="between"><strong>Place your bet</strong><span class="totalbet" id="betTotal">Bet: $0</span></div>
-  <div class="chips" style="margin:10px 0"><button class="chip" data-chip="5">$5</button><button class="chip" data-chip="10">$10</button><button class="chip selected" data-chip="25">$25</button><button class="chip" data-chip="50">$50</button><button class="chip" data-chip="100">$100</button><button class="chip" data-chip="500">$500</button></div>
+  <div class="chips" id="chips" style="margin:10px 0"><button class="chip" data-chip="5">$5</button><button class="chip" data-chip="10">$10</button><button class="chip selected" data-chip="25">$25</button><button class="chip" data-chip="50">$50</button><button class="chip" data-chip="100">$100</button><button class="chip" data-chip="500">$500</button></div>
   <div class="row"><button class="ghost small" id="clearBet">Clear bet</button><button class="primary small" id="deal">Deal cards</button><span class="sub">Tap chips to add to your wager.</span></div>
   <div class="actions">
    <button id="hit" disabled>Hit</button><button id="stand" disabled>Stand</button><button id="double" disabled>Double</button>
@@ -89,6 +104,7 @@ table{border-collapse:collapse;width:100%;font-size:11px;text-align:center}th,td
  </div>
 </aside>
 </main>
+<div id="resultOverlay" class="result-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="resultTitle"><div class="result-card"><div class="result-kicker">HAND COMPLETE</div><h2 id="resultTitle">YOU WIN!</h2><div id="resultAmount" class="result-amount">+$0</div><p id="resultDetail">Your hand beat the dealer.</p><button id="continueGame" class="primary continue-btn">Continue</button></div></div>
 <script>
 (()=> {
 const $=id=>document.getElementById(id), money=n=>'$'+Number(n).toLocaleString(undefined,{maximumFractionDigits:2});
@@ -102,7 +118,7 @@ function shuffle(a){for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()
 function makeShoe(){shoe=[];for(let d=0;d<cfg.decks;d++)for(let s of suits)for(let r of ranks)shoe.push({r,s});shuffle(shoe);running=0;seen=0;save();render()}
 function ensureShoe(){if(shoe.length<Math.max(20,cfg.decks*13))makeShoe()}
 function hiLo(c){if(['2','3','4','5','6'].includes(c.r))return 1;if(['10','J','Q','K','A'].includes(c.r))return -1;return 0}
-function draw(){ensureShoe();let c=shoe.pop();seen++;running+=hiLo(c);return c}
+function draw(countNow=true){ensureShoe();let c=shoe.pop();c.counted=!!countNow;if(countNow){seen++;running+=hiLo(c)}return c}
 function decksRemaining(){return Math.max(shoe.length/52,0.25)}
 function val(cards){let t=0,a=0;cards.forEach(c=>{if(c.r==='A'){t+=11;a++}else t+=['K','Q','J'].includes(c.r)?10:+c.r});while(t>21&&a){t-=10;a--}return t}
 function isSoft(cards){let raw=cards.reduce((t,c)=>t+(c.r==='A'?11:['K','Q','J'].includes(c.r)?10:+c.r),0);return cards.some(c=>c.r==='A')&&raw<=21}
@@ -133,10 +149,11 @@ function basic(h,up){
  return 'H';
 }
 function cardHTML(c,hide=false){if(hide)return '<div class="card back"></div>';let red=c.s==='♥'||c.s==='♦';return `<div class="card ${red?'red':''}"><div>${c.r}${c.s}</div><div class="suit">${c.s}</div><div style="text-align:right">${c.r}</div></div>`}
-function renderHands(){ $('dealerCards').innerHTML=dealer.map((c,i)=>cardHTML(c,round&&i===1)).join('');$('dealerTotal').textContent=dealer.length?(round?'Showing '+val([dealer[0]]):'Total: '+val(dealer)):'';
- $('playerHands').innerHTML=hands.map((h,i)=>`<div class="handbox ${i===active&&round?'active':''}"><div class="handname">${hands.length>1?'Hand '+(i+1):'Your hand'}${h.done?' · Done':''} ${h.result?'· '+h.result:''}</div><div class="handrow">${h.cards.map(c=>cardHTML(c)).join('')}</div><div class="sub">Total: ${handTotal(h)} ${isSoft(h.cards)?'(soft)':''} · Bet ${money(h.bet)}</div></div>`).join('')}
+function renderHands(animatedTarget=''){ $('dealerCards').innerHTML=dealer.map((c,i)=>cardHTML(c,round&&i===1)).join('');$('dealerTotal').textContent=dealer.length?(round?'Showing '+val([dealer[0]]):'Total: '+val(dealer)):'';
+ $('playerHands').innerHTML=hands.map((h,i)=>`<div class="handbox ${i===active&&round?'active':''}"><div class="handname">${hands.length>1?'Hand '+(i+1):'Your hand'}${h.done?' · Done':''}</div><div class="handrow">${h.cards.map(c=>cardHTML(c)).join('')}</div></div>`).join('');$('playerTotal').textContent=hands.length?hands.map((h,i)=>`${hands.length>1?'Hand '+(i+1)+': ':''}${handTotal(h)}${isSoft(h.cards)?' soft':''}`).join('  •  '):'';
+ if(animatedTarget){let host=$(animatedTarget==='dealer'?'dealerCards':'playerHands');let cards=host.querySelectorAll('.card:not(.back)');if(cards.length)cards[cards.length-1].classList.add('deal-in')}}
 function renderCounts(){let tc=running/decksRemaining();$('runningCount').textContent=cfg.mode==='practice'&&round?'?':running;$('trueCount').textContent=cfg.mode==='practice'&&round?'?':tc.toFixed(1);$('cardsSeen').textContent=cfg.mode==='practice'&&round?'?':seen;$('decksRemainCount').textContent=cfg.mode==='practice'&&round?'?':decksRemaining().toFixed(1);$('decksLeft').textContent=decksRemaining().toFixed(1);$('practiceControls').classList.toggle('hidden',cfg.mode!=='practice'||!round)}
-function render(){ $('bankroll').textContent=money(bank);$('wager').textContent=money(roundBet||bet);$('betTotal').textContent='Bet: '+money(bet);$('deckSelect').value=cfg.decks;$('startBank').value=cfg.startBank;$('mode').value=cfg.mode;renderHands();renderCounts();renderStrategy();$('handsPlayed').textContent=handCount+' hands';$('history').innerHTML=history.slice(0,12).map(x=>`<div><span>${x.label}</span><b style="color:${x.net>=0?'var(--green)':'var(--red)'}">${x.net>=0?'+':''}${money(x.net)}</b></div>`).join('')||'No hands played yet.';
+function render(animatedTarget=''){ $('bankroll').textContent=money(bank);$('wager').textContent=money(roundBet||bet);$('betTotal').textContent='Bet: '+money(bet);$('tableWager').textContent=money(roundBet||bet);$('deckSelect').value=cfg.decks;$('startBank').value=cfg.startBank;$('mode').value=cfg.mode;renderHands(animatedTarget);renderCounts();renderStrategy();$('handsPlayed').textContent=handCount+' hands';$('history').innerHTML=history.slice(0,12).map(x=>`<div><span>${x.label}</span><b style="color:${x.net>=0?'var(--green)':'var(--red)'}">${x.net>=0?'+':''}${money(x.net)}</b></div>`).join('')||'No hands played yet.';
  $('deal').disabled=round||bet<=0||bet>bank;$('hit').disabled=!round||!hands[active]||hands[active].done;$('stand').disabled=$('hit').disabled;$('double').disabled=$('hit').disabled||hands[active]?.cards.length!==2||bank<hands[active]?.bet;$('split').disabled=$('hit').disabled||!canSplit();$('surrender').disabled=$('hit').disabled||hands[active]?.cards.length!==2||hands[active]?.fromSplit;$('insurance').disabled=!insurancePending;
  $('chips').querySelectorAll('button').forEach(b=>b.classList.toggle('selected',+b.dataset.chip===selectedChip));
  $('insurancePrompt').classList.toggle('hidden',!insurancePending);
@@ -145,23 +162,23 @@ function canSplit(){let h=hands[active];return !!h&&h.cards.length===2&&isPair(h
 function say(a,b=''){ $('status').textContent=a;$('detail').textContent=b}
 function addCount(c){/* count is added at draw time; hole card is intentionally deferred */ }
 function createHand(cards,amount,fromSplit=false){return {cards,bet:amount,done:false,fromSplit,decisions:[],result:''}}
-function startRound(){if(round||bet<=0||bet>bank)return;ensureShoe();roundBet=bet;bank-=bet;round=true;roundFinished=false;insuranceBet=0;insurancePending=false;roundReviews=[];hands=[createHand([draw(),draw()],bet)];active=0;dealer=[draw(),draw()];if(dealer[0].r==='A'){insurancePending=true;say('Dealer shows an Ace','Choose whether to take insurance.');}else checkPeek();render();save()}
+async function startRound(){if(round||bet<=0||bet>bank)return;ensureShoe();roundBet=bet;bank-=bet;round=true;roundFinished=false;insuranceBet=0;insurancePending=false;roundReviews=[];hands=[createHand([],bet)];active=0;dealer=[];say('Dealing cards…','');render();save();const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));hands[0].cards.push(draw());render('player');await pause(330);dealer.push(draw());render('dealer');await pause(330);hands[0].cards.push(draw());render('player');await pause(330);dealer.push(draw(false));render('dealer');await pause(330);if(dealer[0].r==='A'){insurancePending=true;say('Dealer shows an Ace','Choose whether to take insurance.');}else checkPeek();render();save()}
 function checkPeek(){let up=dealerUp();if((up===10||up===11)&&val(dealer)===21){revealHole();hands.forEach(h=>{h.done=true;h.result='Dealer blackjack'});settle();return}if(dealerUp()===11){insurancePending=false}if(handTotal(hands[0])===21){hands[0].done=true;hands[0].result='Blackjack';dealerTurn();return}say('Your move','Choose an action for the highlighted hand.')}
 function revealHole(){if(dealer[1]&&!dealer[1].counted){running+=hiLo(dealer[1]);seen++;dealer[1].counted=true}}
 function insurance(take){if(!insurancePending)return;insurancePending=false;if(take){let amount=Math.min(Math.floor(roundBet/2),bank);if(amount>0){bank-=amount;insuranceBet=amount}}checkPeek();render();save()}
 function logDecision(h,action){let recommended=basic(h,dealerUp());h.decisions.push({action,recommended,total:handTotal(h),up:dealerUp(),cards:h.cards.map(c=>c.r).join(',')})}
 function nextHand(){if(hands.every(h=>h.done)){dealerTurn();return}for(let i=0;i<hands.length;i++){if(!hands[i].done){active=i;break}}say('Hand '+(active+1)+' — your move','Play the highlighted hand.');render()}
-function hit(){let h=hands[active];if(!round||!h||h.done)return;logDecision(h,'H');h.cards.push(draw());if(handTotal(h)>21){h.done=true;h.result='Bust';}else if(handTotal(h)===21){h.done=true;h.result='21'}if(h.done)nextHand();else say('Your move','Hit, stand, double, split or surrender.');render();save()}
+function hit(){let h=hands[active];if(!round||!h||h.done)return;logDecision(h,'H');h.cards.push(draw());if(handTotal(h)>21){h.done=true;h.result='Bust';}else if(handTotal(h)===21){h.done=true;h.result='21'}if(h.done)nextHand();else say('Your move','Hit, stand, double, split or surrender.');render('player');save()}
 function stand(){let h=hands[active];if(!round||!h||h.done)return;logDecision(h,'S');h.done=true;h.result='Stand';nextHand();save()}
-function doubleDown(){let h=hands[active];if(!round||!h||h.done||h.cards.length!==2||bank<h.bet)return;logDecision(h,'D');bank-=h.bet;h.bet*=2;roundBet+=h.bet/2;h.cards.push(draw());h.done=true;h.result=handTotal(h)>21?'Bust':'Double';nextHand();save()}
+function doubleDown(){let h=hands[active];if(!round||!h||h.done||h.cards.length!==2||bank<h.bet)return;logDecision(h,'D');bank-=h.bet;h.bet*=2;roundBet+=h.bet/2;h.cards.push(draw());h.done=true;h.result=handTotal(h)>21?'Bust':'Double';nextHand();render('player');save()}
 function split(){let h=hands[active];if(!round||!canSplit())return;logDecision(h,'P');bank-=h.bet;roundBet+=h.bet;let c1=h.cards[0],c2=h.cards[1];hands.splice(active,1,createHand([c1,draw()],h.bet,true),createHand([c2,draw()],h.bet,true));if(c1.r==='A'){hands[active].done=true;hands[active+1].done=true;nextHand()}render();save()}
 function surrender(){let h=hands[active];if(!round||!h||h.done||h.cards.length!==2||h.fromSplit)return;logDecision(h,'R');bank+=h.bet/2;h.done=true;h.result='Surrender';nextHand();save()}
-function dealerTurn(){insurancePending=false;revealHole();if(hands.some(h=>handTotal(h)<=21&&!h.result?.includes('Surrender'))){while(val(dealer)<17||(val(dealer)===17&&isSoft(dealer)))dealer.push(draw())}settle()}
+async function dealerTurn(){insurancePending=false;revealHole();render();await new Promise(r=>setTimeout(r,350));if(hands.some(h=>handTotal(h)<=21&&!h.result?.includes('Surrender'))){while(val(dealer)<17||(val(dealer)===17&&isSoft(dealer))){dealer.push(draw());render('dealer');await new Promise(r=>setTimeout(r,380))}}settle()}
 function settle(){let dv=val(dealer),dealerBJ=dealer.length===2&&dv===21;let net=0,lines=[];hands.forEach((h,i)=>{let p=handTotal(h),payout=0;if(h.result==='Surrender'){payout=h.bet/2}else if(p>21){payout=0}else if(dealerBJ){payout=p===21&&h.cards.length===2&&!h.fromSplit?h.bet:0}else if(h.result==='Blackjack'&&h.cards.length===2&&!h.fromSplit){payout=h.bet*2.5}else if(dv>21||p>dv){payout=h.bet*2}else if(p===dv){payout=h.bet}else payout=0;bank+=payout;let handNet=payout-h.bet;net+=handNet;lines.push(`Hand ${i+1}: ${h.result||'settled'} (${handNet>=0?'+':''}${money(handNet)})`);});
  if(insuranceBet){if(dealerBJ){bank+=insuranceBet*3;net+=insuranceBet*2}else net-=insuranceBet}
  let decisions=hands.flatMap(h=>h.decisions);let mistakes=decisions.filter(d=>d.action!==d.recommended);let feedback=decisions.map(d=>`${d.total} vs ${d.up}: chose ${actionName(d.action)}, recommended ${actionName(d.recommended)} — ${d.action===d.recommended?'Correct':'Review'}`);
  handCount++;history.unshift({label:lines.join(' · '),net,decisions:decisions.length});$('review').innerHTML=`<b>${mistakes.length===0?'Good strategy discipline':'Decision review'}</b><br>${feedback.length?feedback.map(x=>`<div class="${x.includes('Correct')?'ok':'bad'}">${x}</div>`).join(''):'No player decisions to evaluate.'}<div class="muted" style="margin-top:6px">Strategy accuracy: ${decisions.length?Math.round((decisions.length-mistakes.length)/decisions.length*100)+'%':'N/A'} (${decisions.length-mistakes.length}/${decisions.length} decisions)</div>`;
- round=false;roundFinished=true;roundBet=0;bet=0;insuranceBet=0;insurancePending=false;render();say(net>0?'Hand complete — you won':net<0?'Hand complete — you lost':'Hand complete — push',`Net result: ${net>=0?'+':''}${money(net)}. Review your decisions below.`);save()}
+ round=false;roundFinished=true;roundBet=0;bet=0;insuranceBet=0;insurancePending=false;render();say(net>0?'Hand complete — you won':net<0?'Hand complete — you lost':'Hand complete — push',`Net result: ${net>=0?'+':''}${money(net)}. Review your decisions below.`);let title=hands.some(h=>h.result==='Blackjack')&&net>0?'BLACKJACK!':net>0?'YOU WIN!':net<0?'YOU LOSE':'PUSH';$('resultTitle').textContent=title;$('resultAmount').textContent=(net>=0?'+':'−')+money(Math.abs(net));$('resultAmount').style.color=net>0?'#71e2a9':net<0?'#f07878':'#e5d49a';$('resultDetail').textContent=lines.join(' · ');$('resultOverlay').classList.remove('hidden');save()}
 function strategyData(tab){let ups=['2','3','4','5','6','7','8','9','10','A'];let rows=[];if(tab==='hard'){for(let t=21;t>=5;t--){let cards=[{r:String(t),s:'♠'},{r:'2',s:'♦'}];let fake=createHand(cards,0);fake.cards=t===21?[{r:'A',s:'♠'},{r:'K',s:'♦'}]:[{r:String(Math.min(10,Math.max(2,t-2))),s:'♠'},{r:String(Math.max(2,t-Math.min(10,Math.max(2,t-2)))),s:'♦'}];let cells=ups.map(u=>basic(fake,rankVal(u)));rows.push({label:String(t),cells})}}
  if(tab==='soft'){for(let t=20;t>=13;t--){let fake=t===20?[{r:'A',s:'♠'},{r:'9',s:'♦'}]:[{r:'A',s:'♠'},{r:String(t-11),s:'♦'}];rows.push({label:'A,'+(t-11),cells:ups.map(u=>basic(createHand(fake,0),rankVal(u)))})}}
  if(tab==='pairs'){let prs=['A','10','9','8','7','6','5','4','3','2'];for(let r of prs){let fake=createHand([{r,s:'♠'},{r,s:'♦'}],0);rows.push({label:r+'/'+r,cells:ups.map(u=>basic(fake,rankVal(u)))})}}
@@ -176,7 +193,7 @@ function renderStrategy(){let {ups,rows}=strategyData(currentTab),h=hands[active
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{currentTab=b.dataset.tab;document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));renderStrategy()}));
 document.querySelectorAll('[data-chip]').forEach(b=>b.addEventListener('click',()=>{if(round)return;selectedChip=+b.dataset.chip;bet+=selectedChip;render();save()}));
 $('clearBet').onclick=()=>{if(!round){bet=0;render();save()}};
-$('deal').onclick=startRound;$('hit').onclick=hit;$('stand').onclick=stand;$('double').onclick=doubleDown;$('split').onclick=split;$('surrender').onclick=surrender;
+$('continueGame').onclick=()=>$('resultOverlay').classList.add('hidden');$('resultOverlay').addEventListener('click',e=>{if(e.target===$('resultOverlay'))$('resultOverlay').classList.add('hidden')});$('deal').onclick=startRound;$('hit').onclick=hit;$('stand').onclick=stand;$('double').onclick=doubleDown;$('split').onclick=split;$('surrender').onclick=surrender;
 $('takeInsurance').onclick=()=>insurance(true);$('declineInsurance').onclick=()=>insurance(false);$('insurance').onclick=()=>insurance(true);
 $('mode').onchange=e=>{cfg.mode=e.target.value;render();save()};
 $('saveSettings').onclick=()=>{let n=Number($('startBank').value),d=Number($('deckSelect').value);if(!Number.isFinite(n)||n<1||! [2,4,6,8].includes(d)){alert('Enter a valid starting bankroll and choose 2, 4, 6 or 8 decks.');return}cfg.startBank=n;cfg.decks=d;if(!handCount&&bank===1000)bank=n;makeShoe();say('Settings saved','A new shoe has been prepared.');save()};
